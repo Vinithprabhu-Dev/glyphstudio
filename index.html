@@ -69,6 +69,11 @@
         <div class="samples" id="samples"></div>
       </div>
 
+      <div class="group-head auto-head">
+        <span class="label">Auto from image</span>
+        <button class="rnd" id="autoReset" type="button" title="Back to the auto values for this image" aria-label="Reset to the auto values for this image">&#8635;</button>
+      </div>
+
       <div class="group">
         <div class="group-head"><span class="label">Resolution</span><span class="val" id="gridVal">16</span></div>
         <input type="range" id="grid" min="6" max="64" step="2" value="16" />
@@ -104,7 +109,6 @@
         <div class="seg" id="mask">
           <button data-value="circle" class="is-on">Circle</button>
           <button data-value="squircle">Squircle</button>
-          <button data-value="ring">Ring</button>
           <button data-value="full">Full</button>
         </div>
       </div>
