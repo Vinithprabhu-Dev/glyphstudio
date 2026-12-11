@@ -196,7 +196,6 @@
 
   /* ---------------- render loop ---------------- */
   const view = $('#view');
-  const deviceCanvas = $('#deviceCanvas');
   let pending = false;
 
   function render() {
@@ -209,7 +208,6 @@
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       const px = Math.max(200, Math.round(Math.min(rect.width || 480, 640) * dpr));
       drawGlyph(view, px, mat, state);
-      if (!$('#deviceView').hidden) drawGlyph(deviceCanvas, 420, mat, { ...state, transparent: true });
       $('#resOut').textContent = state.grid + ' × ' + state.grid;
       $('#ledOut').textContent = (state.grid * state.grid) + ' LEDs';
     });
@@ -339,21 +337,6 @@
       [...$('#' + id).querySelectorAll('button')].forEach((b) => b.classList.toggle('is-on', b.dataset.value === val));
     });
     animateIn();
-  });
-
-  /* view tabs */
-  document.querySelectorAll('.tab').forEach((t) => {
-    t.addEventListener('click', () => {
-      const v = t.dataset.view;
-      document.querySelectorAll('.tab').forEach((x) => {
-        const on = x === t;
-        x.classList.toggle('is-on', on);
-        x.setAttribute('aria-selected', on ? 'true' : 'false');
-      });
-      $('#patternView').hidden = v !== 'pattern';
-      $('#deviceView').hidden = v !== 'device';
-      render();
-    });
   });
 
   /* ---------------- file loading ---------------- */
