@@ -31,7 +31,6 @@
   const MASKS = {
     circle: (x, y) => Math.hypot(x, y) <= 1,
     squircle: (x, y) => Math.pow(Math.abs(x), 4) + Math.pow(Math.abs(y), 4) <= 1,
-    ring: (x, y) => { const r = Math.hypot(x, y); return r <= 1 && r >= 0.5; },
     full: () => true,
   };
 
@@ -46,6 +45,120 @@
     15, 47, 7, 39, 13, 45, 5, 37,
     63, 31, 55, 23, 61, 29, 53, 21,
   ].map((v) => v / 64 + 1 / 128);
+
+
+  /* ---------------- auto settings from the image ---------------- */
+  const fitCanvas = document.createElement('canvas');
+  const fctx = fitCanvas.getContext('2d', { willReadFrequently: true });
+
+  function analyzeImage(img) {
+    const N = 64;
+    fitCanvas.width = N;
+    fitCanvas.height = N;
+    fctx.setTransform(1, 0, 0, 1, 0, 0);
+    fctx.fillStyle = '#000';
+    fctx.fillRect(0, 0, N, N);
+    const iw = img.naturalWidth || img.width || 1;
+    const ih = img.naturalHeight || img.height || 1;
+    const cover = Math.max(N / iw, N / ih);
+    const w = iw * cover;
+    const h = ih * cover;
+    fctx.imageSmoothingEnabled = true;
+    fctx.imageSmoothingQuality = 'high';
+    try { fctx.drawImage(img, (N - w) / 2, (N - h) / 2, w, h); } catch (e) { /* ignore */ }
+
+    const d = fctx.getImageData(0, 0, N, N).data;
+    const lum = new Float32Array(N * N);
+    let sum = 0;
+    for (let i = 0; i < N * N; i++) {
+      const v = (0.2126 * d[i * 4] + 0.7152 * d[i * 4 + 1] + 0.0722 * d[i * 4 + 2]) / 255;
+      lum[i] = v;
+      sum += v;
+    }
+    const sorted = Array.prototype.slice.call(lum).sort((a, b) => a - b);
+    const pct = (p) => sorted[Math.round(p * (sorted.length - 1))];
+    let detail = 0;
+    for (let y = 0; y < N - 1; y++) {
+      for (let x = 0; x < N - 1; x++) {
+        const i = y * N + x;
+        detail += Math.abs(lum[i + 1] - lum[i]) + Math.abs(lum[i + N] - lum[i]);
+      }
+    }
+    detail /= (N - 1) * (N - 1) * 2;
+
+    // where the subject sits, measured against the border colour
+    const border = [];
+    for (let i = 0; i < N; i++) {
+      border.push(lum[i], lum[(N - 1) * N + i], lum[i * N], lum[i * N + N - 1]);
+    }
+    border.sort((a, b) => a - b);
+    const bg = border[Math.floor(border.length / 2)];
+    let minX = N, minY = N, maxX = -1, maxY = -1;
+    for (let y = 0; y < N; y++) {
+      for (let x = 0; x < N; x++) {
+        if (Math.abs(lum[y * N + x] - bg) > 0.14) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+    let box = null;
+    if (maxX > minX && maxY > minY) {
+      box = {
+        w: (maxX - minX + 1) / N,
+        h: (maxY - minY + 1) / N,
+        cx: (minX + maxX + 1) / (2 * N),
+        cy: (minY + maxY + 1) / (2 * N),
+      };
+    }
+    return { mean: sum / (N * N), p05: pct(0.05), p95: pct(0.95), detail, box };
+  }
+
+  function autoSettings(img) {
+    const a = analyzeImage(img);
+    // stretch the image's own 5th-95th percentile range across the LED range
+    const range = Math.max(0.18, a.p95 - a.p05);
+    const contrast = clamp((1 / range - 1) / 2, -0.5, 1);
+    const cMul = 1 + contrast * 2;
+    const brightness = clamp(-0.5 + cMul * (0.5 - a.p05), -0.5, 0.5);
+    const grid = clamp(Math.round((14 + a.detail * 90) / 2) * 2, 12, 32);
+    const gap = clamp(0.22 - grid * 0.0035, 0.1, 0.2);
+    const glow = clamp(0.42 - grid * 0.006, 0.18, 0.36);
+    // crop in to the subject only when it sits well inside the frame
+    let zoom = 1;
+    let offsetX = 0;
+    let offsetY = 0;
+    const box = a.box;
+    if (box && Math.max(box.w, box.h) < 0.45 && box.w * box.h > 0.04) {
+      zoom = clamp(0.8 / Math.max(box.w, box.h), 1, 1.8);
+      offsetX = clamp(zoom * (0.5 - box.cx), -1, 1);
+      offsetY = clamp(zoom * (0.5 - box.cy), -1, 1);
+    }
+    return { grid, brightness, contrast, zoom, offsetX, offsetY, gap, glow };
+  }
+
+  function syncSliders() {
+    $('#grid').value = state.grid;
+    $('#gridVal').textContent = String(state.grid);
+    $('#brightness').value = Math.round(state.brightness * 100);
+    $('#brightVal').textContent = String(Math.round(state.brightness * 100));
+    $('#contrast').value = Math.round(state.contrast * 100);
+    $('#contrastVal').textContent = String(Math.round(state.contrast * 100));
+    $('#zoom').value = Math.round(state.zoom * 100);
+    $('#zoomVal').textContent = state.zoom.toFixed(1) + '\u00d7';
+    $('#gap').value = Math.round(state.gap * 100);
+    $('#gapVal').textContent = Math.round(state.gap * 100) + '%';
+    $('#glow').value = Math.round(state.glow * 100);
+    $('#glowVal').textContent = Math.round(state.glow * 100) + '%';
+  }
+
+  function applyAuto(img) {
+    if (!img) return;
+    Object.assign(state, autoSettings(img));
+    syncSliders();
+  }
 
   /* ---------------- sampling ---------------- */
   const scratch = document.createElement('canvas');
@@ -273,13 +386,13 @@
   }
 
   function setImage(img, name) {
+    const row = $('#samples');
+    if (row) [...row.children].forEach((x) => x.classList.remove('is-on'));
     state.img = img;
     state.name = (name || 'glyph').replace(/\.[^.]+$/, '').replace(/[^a-z0-9-_]+/gi, '-').toLowerCase().slice(0, 40) || 'glyph';
     state.offsetX = 0;
     state.offsetY = 0;
-    state.zoom = DEFAULTS.zoom;
-    $('#zoom').value = 100;
-    $('#zoomVal').textContent = '1.0×';
+    applyAuto(img);
     animateIn();
   }
 
@@ -318,18 +431,20 @@
   bindSeg('cell', 'cell');
   bindSeg('mode', 'mode');
 
+  $('#autoReset').addEventListener('click', () => {
+    applyAuto(state.img);
+    render();
+  });
+
   $('#invert').addEventListener('change', (e) => { state.invert = e.target.checked; render(); });
   $('#showGrid').addEventListener('change', (e) => { state.showGrid = e.target.checked; render(); });
   $('#transparent').addEventListener('change', (e) => { state.transparent = e.target.checked; render(); });
 
   $('#reset').addEventListener('click', () => {
     Object.assign(state, DEFAULTS);
-    $('#grid').value = 16; $('#gridVal').textContent = '16';
-    $('#brightness').value = 0; $('#brightVal').textContent = '0';
-    $('#contrast').value = 0; $('#contrastVal').textContent = '0';
-    $('#zoom').value = 100; $('#zoomVal').textContent = '1.0×';
-    $('#gap').value = 16; $('#gapVal').textContent = '16%';
-    $('#glow').value = 32; $('#glowVal').textContent = '32%';
+    state.offsetX = 0;
+    state.offsetY = 0;
+    applyAuto(state.img);
     $('#invert').checked = false;
     $('#showGrid').checked = true;
     $('#transparent').checked = false;
@@ -430,8 +545,8 @@
     if (i === 0) b.classList.add('is-on');
     b.innerHTML = '<img alt="' + s.label + '" src="' + s.src + '" />';
     b.addEventListener('click', async () => {
-      [...samplesEl.children].forEach((x) => x.classList.toggle('is-on', x === b));
       setImage(await getImage(s.src), s.id);
+      [...samplesEl.children].forEach((x) => x.classList.toggle('is-on', x === b));
     });
     samplesEl.appendChild(b);
   });
@@ -441,7 +556,7 @@
     { src: SAMPLES[0].src, cap: 'Heart · 16 · circle', o: { grid: 16, mask: 'circle', cell: 'square', mode: 'smooth' } },
     { src: SAMPLES[1].src, cap: 'Smiley · 24 · squircle', o: { grid: 24, mask: 'squircle', cell: 'round', mode: 'smooth' } },
     { src: SAMPLES[2].src, cap: 'Bolt · 16 · bayer', o: { grid: 16, mask: 'circle', cell: 'square', mode: 'bayer' } },
-    { src: SAMPLES[3].src, cap: 'Sphere · 28 · ring', o: { grid: 28, mask: 'ring', cell: 'square', mode: 'smooth' } },
+    { src: SAMPLES[3].src, cap: 'Sphere · 24 · squircle', o: { grid: 24, mask: 'squircle', cell: 'square', mode: 'smooth' } },
     { src: SAMPLES[0].src, cap: 'Heart · 20 · floyd', o: { grid: 20, mask: 'full', cell: 'square', mode: 'floyd' } },
     { src: SAMPLES[1].src, cap: 'Smiley · 8 · dots', o: { grid: 8, mask: 'circle', cell: 'round', mode: 'dots' } },
   ];
@@ -459,9 +574,7 @@
     drawGlyph(card.querySelector('canvas'), 220, matrixFor(img, o), o);
     card.addEventListener('click', () => {
       Object.assign(state, DEFAULTS, ex.o);
-      $('#grid').value = state.grid; $('#gridVal').textContent = String(state.grid);
-      $('#gap').value = Math.round(state.gap * 100); $('#gapVal').textContent = Math.round(state.gap * 100) + '%';
-      $('#glow').value = Math.round(state.glow * 100); $('#glowVal').textContent = Math.round(state.glow * 100) + '%';
+      syncSliders();
       [['mask', state.mask], ['cell', state.cell], ['mode', state.mode]].forEach(([id, val]) => {
         [...$('#' + id).querySelectorAll('button')].forEach((b) => b.classList.toggle('is-on', b.dataset.value === val));
       });
@@ -483,6 +596,7 @@
     const img = await getImage(SAMPLES[0].src);
     state.img = img;
     state.name = 'heart';
+    applyAuto(img);
     animateIn();
   })();
 })();
