@@ -73,14 +73,8 @@ a{color:inherit}
   border:1px solid var(--line);border-radius:18px;padding:16px;
 }
 .stage-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:12px}
-.tabs{display:flex;gap:4px;background:#0e0e0e;border:1px solid var(--line);border-radius:10px;padding:3px}
-.tab{
-  background:transparent;border:0;color:var(--dim);font-family:var(--mono);font-size:11.5px;
-  letter-spacing:.06em;padding:7px 12px;border-radius:8px;cursor:pointer;transition:.18s;
-}
-.tab.is-on{background:#fff;color:#000}
 .readout{font-family:var(--mono);font-size:11.5px;color:var(--dim-2);letter-spacing:.05em;white-space:nowrap}
-.readout .sep{margin:0 6px;opacity:.5}
+.readout .sep{margin:0 8px;opacity:.5}
 
 .stage-body{position:relative;display:flex;justify-content:center;align-items:center;min-height:320px}
 .pattern-view{position:relative;width:100%;max-width:560px;aspect-ratio:1/1;display:flex}
@@ -91,31 +85,6 @@ a{color:inherit}
   background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;
   font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#fff;
   pointer-events:none;
-}
-
-.device-view{display:flex;justify-content:center;padding:8px 0 4px}
-.phone{
-  position:relative;width:230px;aspect-ratio:.472;border-radius:34px;
-  background:linear-gradient(160deg,#1c1c1c,#0b0b0b 60%,#050505);
-  border:1px solid #2c2c2c;
-  box-shadow:0 24px 60px rgba(0,0,0,.85), inset 0 0 0 1px rgba(255,255,255,.04);
-  display:flex;flex-direction:column;align-items:center;
-}
-.phone-cam{position:absolute;top:16px;left:16px;display:flex;flex-direction:column;gap:10px}
-.phone-cam i{
-  width:34px;height:34px;border-radius:50%;
-  background:radial-gradient(circle at 35% 30%, #333 0%, #101010 55%, #000 100%);
-  border:1px solid #2e2e2e;display:block;
-}
-.phone-glyph{
-  width:70%;aspect-ratio:1/1;margin-top:44%;border-radius:50%;
-  display:flex;align-items:center;justify-content:center;
-  background:radial-gradient(circle, rgba(255,255,255,.06), transparent 70%);
-}
-.phone-glyph canvas{width:100%;height:100%;display:block}
-.phone-mark{
-  position:absolute;bottom:22px;font-family:var(--mono);font-size:10px;
-  letter-spacing:.4em;color:#3a3a3a;text-transform:lowercase;
 }
 
 .stage-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;flex-wrap:wrap}
