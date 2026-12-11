@@ -68,6 +68,7 @@ a{color:inherit}
   max-width:1180px;margin:0 auto;padding:14px 28px 40px;
   display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:22px;align-items:start;
 }
+.studio > *{min-width:0;max-width:100%}
 .stage{
   background:linear-gradient(180deg,#0a0a0a,#050505);
   border:1px solid var(--line);border-radius:18px;padding:16px;
@@ -110,7 +111,7 @@ select{
 /* ---------- panel ---------- */
 .panel{
   background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;
-  display:flex;flex-direction:column;gap:16px;
+  display:flex;flex-direction:column;gap:16px;overflow:hidden;
 }
 .group{display:flex;flex-direction:column;gap:9px}
 .group-head{display:flex;align-items:center;justify-content:space-between}
@@ -128,6 +129,16 @@ input[type=range]::-webkit-slider-thumb{
 input[type=range]::-moz-range-thumb{
   width:14px;height:14px;border-radius:50%;background:#fff;border:0;cursor:pointer;
 }
+
+.auto-head{margin-bottom:-6px}
+.rnd{
+  width:26px;height:26px;flex:none;border-radius:50%;padding:0;
+  display:inline-flex;align-items:center;justify-content:center;
+  background:#0f0f0f;color:var(--dim);border:1px solid var(--line);
+  font-family:var(--mono);font-size:13px;line-height:1;cursor:pointer;transition:.18s;
+}
+.rnd:hover{color:#fff;border-color:var(--line-2);background:#161616}
+.rnd:active{transform:scale(.94)}
 
 .seg{display:flex;flex-wrap:wrap;gap:5px}
 .seg button{
@@ -212,6 +223,12 @@ section.examples,section.how,section.faq{max-width:1180px;margin:0 auto;padding:
   .studio{grid-template-columns:1fr;padding-top:6px}
   .panel{order:2}
   .steps{grid-template-columns:1fr}
+}
+@media (max-width:480px){
+  .seg button{min-width:0;flex:1 1 40%}
+  #mask button{flex:1 1 26%;min-width:0;padding:8px 3px}
+  .stage-foot .btn,.dl .btn-primary{flex:1 1 auto}
+  .readout{font-size:10.5px}
 }
 @media (max-width:640px){
   .top{padding:16px 18px}
