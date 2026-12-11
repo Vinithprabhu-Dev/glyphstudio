@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Glyph Studio — turn any image into a Nothing-style glyph</title>
+<meta name="description" content="Drop any image and it becomes a grid of LEDs, like the glyph on the back of a Nothing phone. Black and white, downloadable as a PNG. Runs in your browser." />
+<meta name="theme-color" content="#000000" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<meta property="og:title" content="Glyph Studio" />
+<meta property="og:description" content="Turn any image into a Nothing-style glyph pattern. Runs in your browser." />
+<meta property="og:image" content="https://glyphstudio.vercel.app/og.png" />
+<meta property="og:type" content="website" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/"><span class="brand-dot"></span><span>GLYPH STUDIO</span></a>
+  <nav class="top-links">
+    <a href="#examples">Examples</a>
+    <a href="#how">How it works</a>
+    <a href="#faq">FAQ</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>Any image,<br><span class="dim">turned into a glyph.</span></h1>
+    <p class="lede">Drop a photo and it becomes a grid of LEDs, the way the glyph on the back of a Nothing phone lights up. Black and white, yours to download.</p>
+  </section>
+
+  <section class="studio">
+    <div class="stage">
+      <div class="stage-head">
+        <div class="tabs" role="tablist" aria-label="View">
+          <button class="tab is-on" data-view="pattern" role="tab" aria-selected="true">Pattern</button>
+          <button class="tab" data-view="device" role="tab" aria-selected="false">On phone</button>
+        </div>
+        <div class="readout"><span id="resOut">16 × 16</span><span class="sep">·</span><span id="ledOut">256 LEDs</span></div>
+      </div>
+
+      <div class="stage-body">
+        <div class="pattern-view" id="patternView">
+          <canvas id="view" width="640" height="640"></canvas>
+          <div class="drop-overlay" id="dropOverlay" hidden>
+            <span>Drop to load</span>
+          </div>
+        </div>
+        <div class="device-view" id="deviceView" hidden>
+          <div class="phone">
+            <div class="phone-cam"><i></i><i></i></div>
+            <div class="phone-glyph"><canvas id="deviceCanvas" width="420" height="420"></canvas></div>
+            <div class="phone-mark">glyph</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage-foot">
+        <button class="btn" id="pick">Change image</button>
+        <div class="dl">
+          <select id="size" aria-label="Export size">
+            <option value="1024">1024 px</option>
+            <option value="2048" selected>2048 px</option>
+            <option value="4096">4096 px</option>
+          </select>
+          <button class="btn btn-primary" id="dl">Download PNG</button>
+        </div>
+      </div>
+      <p class="hint">Drag the pattern to reposition · Everything runs in your browser, nothing is uploaded.</p>
+      <input type="file" id="file" accept="image/*" hidden />
+    </div>
+
+    <aside class="panel">
+      <div class="group">
+        <div class="group-head"><span class="label">Source</span></div>
+        <div class="samples" id="samples"></div>
+      </div>
+
+      <div class="group">
+        <div class="group-head"><span class="label">Resolution</span><span class="val" id="gridVal">16</span></div>
+        <input type="range" id="grid" min="6" max="64" step="2" value="16" />
+      </div>
+
+      <div class="group">
+        <div class="group-head"><span class="label">Brightness</span><span class="val" id="brightVal">0</span></div>
+        <input type="range" id="brightness" min="-60" max="60" step="1" value="0" />
+      </div>
+
+      <div class="group">
+        <div class="group-head"><span class="label">Contrast</span><span class="val" id="contrastVal">0</span></div>
+        <input type="range" id="contrast" min="-100" max="100" step="1" value="0" />
+      </div>
+
+      <div class="group">
+        <div class="group-head"><span class="label">Zoom</span><span class="val" id="zoomVal">1.0×</span></div>
+        <input type="range" id="zoom" min="100" max="300" step="1" value="100" />
+      </div>
+
+      <div class="group">
+        <div class="group-head"><span class="label">Gap</span><span class="val" id="gapVal">16%</span></div>
+        <input type="range" id="gap" min="0" max="50" step="1" value="16" />
+      </div>
+
+      <div class="group">
+        <div class="group-head"><span class="label">Glow</span><span class="val" id="glowVal">32%</span></div>
+        <input type="range" id="glow" min="0" max="100" step="1" value="32" />
+      </div>
+
+      <div class="group">
+        <div class="group-head"><span class="label">Shape</span></div>
+        <div class="seg" id="mask">
+          <button data-value="circle" class="is-on">Circle</button>
+          <button data-value="squircle">Squircle</button>
+          <button data-value="ring">Ring</button>
+          <button data-value="full">Full</button>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-head"><span class="label">LED</span></div>
+        <div class="seg" id="cell">
+          <button data-value="square" class="is-on">Square</button>
+          <button data-value="round">Round</button>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-head"><span class="label">Render</span></div>
+        <div class="seg" id="mode">
+          <button data-value="smooth" class="is-on">Smooth</button>
+          <button data-value="dots">Dots</button>
+          <button data-value="bayer">Bayer</button>
+          <button data-value="floyd">Floyd</button>
+        </div>
+      </div>
+
+      <div class="group toggles">
+        <label class="toggle"><input type="checkbox" id="invert" /><span>Invert</span></label>
+        <label class="toggle"><input type="checkbox" id="showGrid" checked /><span>Show off LEDs</span></label>
+        <label class="toggle"><input type="checkbox" id="transparent" /><span>Transparent background</span></label>
+      </div>
+
+      <button class="btn btn-ghost" id="reset">Reset</button>
+    </aside>
+  </section>
+
+  <section class="examples" id="examples">
+    <div class="section-head">
+      <h2>Made with it</h2>
+      <p>Same image in, glyph out. Tap one to load it in the studio.</p>
+    </div>
+    <div class="example-grid" id="exampleGrid"></div>
+  </section>
+
+  <section class="how" id="how">
+    <div class="section-head">
+      <h2>How it works</h2>
+    </div>
+    <ol class="steps">
+      <li><span class="step-n">01</span><h3>Drop an image</h3><p>Any photo, logo, screenshot or drawing. High contrast and simple shapes read best.</p></li>
+      <li><span class="step-n">02</span><h3>Tune the glyph</h3><p>Pick the grid, shape and LED style. Drag on the preview to reposition the image.</p></li>
+      <li><span class="step-n">03</span><h3>Download</h3><p>Export a black and white PNG up to 4096 px, on black or transparent.</p></li>
+    </ol>
+  </section>
+
+  <section class="faq" id="faq">
+    <div class="section-head"><h2>FAQ</h2></div>
+    <details><summary>What is this?</summary><p>Nothing phones have a strip of LEDs on the back called the glyph. This tool rebuilds that look from any image: the picture is sampled into a grid, and each cell lights up as an LED.</p></details>
+    <details><summary>Is my photo uploaded?</summary><p>No. Everything is processed in your browser. Nothing leaves your device.</p></details>
+    <details><summary>What image works best?</summary><p>Faces, logos and bold shapes on plain backgrounds. Busy photos turn to noise once they are squeezed into 16 or 24 LEDs.</p></details>
+    <details><summary>Which mode should I use?</summary><p>Smooth keeps grey levels, like the sample photos. Dots, Bayer and Floyd go fully on or off, which reads better at low resolutions and gives that printed LED matrix look.</p></details>
+    <details><summary>Can I use it for a wallpaper or print?</summary><p>Yes. Export 2048 px for a phone wallpaper, 4096 px for print. Transparent background lets you lay it over your own artwork.</p></details>
+  </section>
+</main>
+
+<footer class="foot">
+  <span>Glyph Studio</span>
+  <span class="foot-dim">Built by <a href="https://vinithprabhu.in" target="_blank" rel="noopener">Vinith</a></span>
+</footer>
+
+<script src="/app.js"></script>
+</body>
+</html>
