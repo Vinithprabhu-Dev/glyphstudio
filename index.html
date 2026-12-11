@@ -35,10 +35,7 @@
   <section class="studio">
     <div class="stage">
       <div class="stage-head">
-        <div class="tabs" role="tablist" aria-label="View">
-          <button class="tab is-on" data-view="pattern" role="tab" aria-selected="true">Pattern</button>
-          <button class="tab" data-view="device" role="tab" aria-selected="false">On phone</button>
-        </div>
+        <span class="label">Preview</span>
         <div class="readout"><span id="resOut">16 × 16</span><span class="sep">·</span><span id="ledOut">256 LEDs</span></div>
       </div>
 
@@ -47,13 +44,6 @@
           <canvas id="view" width="640" height="640"></canvas>
           <div class="drop-overlay" id="dropOverlay" hidden>
             <span>Drop to load</span>
-          </div>
-        </div>
-        <div class="device-view" id="deviceView" hidden>
-          <div class="phone">
-            <div class="phone-cam"><i></i><i></i></div>
-            <div class="phone-glyph"><canvas id="deviceCanvas" width="420" height="420"></canvas></div>
-            <div class="phone-mark">glyph</div>
           </div>
         </div>
       </div>
